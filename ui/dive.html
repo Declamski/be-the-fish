@@ -86,7 +86,7 @@
         }
 
         let html = '<p class="card-meta">' + who + '</p>' +
-            '<h1>' + escapeHtml(formatDateTime(dive.started_at)) + '</h1>' +
+            '<h1>Dive #' + dive.dive_number + ' &middot; ' + escapeHtml(formatDateTime(dive.started_at)) + '</h1>' +
             '<p><span class="badge">' + escapeHtml(dive.discipline) + '</span> ' + site + '</p>' +
             '<div class="card"><div class="stats">' +
             stat("Max depth", formatNumber(dive.max_depth_m, "m")) +
