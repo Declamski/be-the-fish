@@ -124,3 +124,13 @@ Deadline **Sun 2026-11-29 23:59 (Madrid)** (moved from 22 Nov). Work on branch `
   (`get_site_choices`, `sites_client.search_sites`), `cd.yml` + first deploy. ADR-8 still being worked on.
 - 2026-11-27: dead code deleted: `dives.service.get_site_choices` and `sites_client.search_sites`
   (no caller since the UI fills the site dropdown from sites itself) + their 3 tests. Dives 132 tests, 86%.
+- 2026-11-27: `cd.yml` added; PR #1 (a2-split → main) merged as 76d39e0. First CD run 46026819813
+  passed first time (all CI jobs + deploy): both `/health` 200 at 76d39e0, UI live with generated
+  `config.js`, CORS ok, 8 sites seeded. GHCR packages were pullable without making them public by
+  hand. So there is NO failed-then-fixed run yet — still needed for the report.
+  Data on Azure for migration 002: user "Demo Diver" (demo.diver@example.com), dives 1-3
+  (2 scuba at sites 1 and 2, 1 freedive with 3 descents). Next (Sat 28): migration 002, ADR-9, README.
+- 2026-11-28: migration `002_add_dive_number.sql` (dives: add NULL column, number existing rows per
+  user by started_at, NOT NULL, unique (user_id, dive_number)); `insert_dive` numbers new dives;
+  UI shows "Dive #N". Dives 135 tests, 87%. Azure data before saved in
+  `docs/evidence/migration-002-before.txt`. Branch `a2-migration-002` → PR #2.

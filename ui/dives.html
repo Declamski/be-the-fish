@@ -34,7 +34,7 @@
             let html = "";
             for (const dive of dives) {
                 html += '<li class="card">' +
-                    '<a class="card-title" href="dive.html?id=' + dive.id + '">' + escapeHtml(formatDateTime(dive.started_at)) + '</a> ' +
+                    '<a class="card-title" href="dive.html?id=' + dive.id + '">Dive #' + dive.dive_number + ' &middot; ' + escapeHtml(formatDateTime(dive.started_at)) + '</a> ' +
                     '<span class="badge">' + escapeHtml(dive.discipline) + '</span> ' +
                     '<span class="card-meta">&middot; ' + escapeHtml(dive.audience) + '</span>' +
                     '<div class="stats">' +

@@ -1,0 +1,5 @@
+# GET /api/dives as Demo Diver, 2026-11-28T17:35:01Z, before migration 002 (no dive_number column yet)
+# /health: {"db":"ok","status":"ok","version":"76d39e0df506aa252732bb2e6ae54647df7d6a1a"}
+{"id":3,"dive_number":null,"discipline":"freedive","started_at":"2026-09-02T11:00:00","max_depth_m":17.5,"duration_s":187,"site_id":null}
+{"id":2,"dive_number":null,"discipline":"scuba","started_at":"2026-08-12T14:00:00","max_depth_m":24.0,"duration_s":2400,"site_id":2}
+{"id":1,"dive_number":null,"discipline":"scuba","started_at":"2026-08-10T09:30:00","max_depth_m":18.5,"duration_s":2700,"site_id":1}

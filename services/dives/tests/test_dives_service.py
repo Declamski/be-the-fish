@@ -139,6 +139,28 @@ def make_scuba_dive(conn, user_id=1):
     )
 
 
+# --- dive_number (migration 002) ---
+
+def test_dive_numbers_count_up_per_diver(conn):
+    from dives import repository
+    first = make_scuba_dive(conn, user_id=1)
+    second = make_scuba_dive(conn, user_id=1)
+    other_diver = make_scuba_dive(conn, user_id=2)
+    assert repository.get_dive(conn, first)["dive_number"] == 1
+    assert repository.get_dive(conn, second)["dive_number"] == 2
+    # Every diver has their own count.
+    assert repository.get_dive(conn, other_diver)["dive_number"] == 1
+
+
+def test_freedive_session_gets_a_dive_number_too(conn):
+    from dives import repository
+    make_scuba_dive(conn, user_id=1)
+    draft = service.start_session_draft("freedive", "2026-01-02T10:00:00")
+    draft = service.add_descent_to_draft(draft, depth_m=10, duration_s=60)
+    session_id = service.finish_session(conn, 1, draft)
+    assert repository.get_dive(conn, session_id)["dive_number"] == 2
+
+
 def test_create_scuba_dive_with_site_and_conditions(conn):
     dive_id = service.create_scuba_dive(
         conn, user_id=1, started_at="2026-01-01T10:00:00",

@@ -4,17 +4,23 @@ import db
 def insert_dive(conn, user_id, discipline, started_at, site_id=None, source_device=None,
                  external_id=None, max_depth_m=None, duration_s=None, water_temp_c=None,
                  visibility=None, current=None, audience="private", notes=None):
+    # dive_number = this diver's highest number + 1 (1 for their first dive), worked out
+    # in the same statement as the insert. The SELECT ... FROM dives WHERE user_id gives
+    # exactly one row even when the diver has no dives yet (MAX is then NULL).
     return db.insert(
         conn,
         """
         INSERT INTO dives (user_id, site_id, source_device, external_id, started_at,
                             discipline, max_depth_m, duration_s, water_temp_c,
-                            visibility, current_level, audience, notes)
+                            visibility, current_level, audience, notes, dive_number)
         OUTPUT INSERTED.id
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        SELECT %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+               ISNULL(MAX(dive_number), 0) + 1
+        FROM dives WHERE user_id = %s
         """,
         (user_id, site_id, source_device, external_id, started_at, discipline,
-         max_depth_m, duration_s, water_temp_c, visibility, current, audience, notes),
+         max_depth_m, duration_s, water_temp_c, visibility, current, audience, notes,
+         user_id),
     )
 
 

@@ -760,10 +760,14 @@ components:
 
     Dive:
       type: object
-      required: [id, user_id, discipline, started_at, max_depth_m, duration_s, audience]
+      required: [id, user_id, dive_number, discipline, started_at, max_depth_m, duration_s,
+                 audience]
       properties:
         id:
           type: integer
+        dive_number:
+          type: integer
+          description: The diver's own count, 1 for their first dive (migration 002)
         user_id:
           type: integer
         site_id:
@@ -848,10 +852,12 @@ components:
 
     FeedItem:
       type: object
-      required: [id, user_id, owner_name, discipline, started_at, max_depth_m, duration_s,
-                 kudos_count, comment_count, site_label]
+      required: [id, user_id, dive_number, owner_name, discipline, started_at, max_depth_m,
+                 duration_s, kudos_count, comment_count, site_label]
       properties:
         id:
+          type: integer
+        dive_number:
           type: integer
         user_id:
           type: integer
