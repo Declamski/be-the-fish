@@ -1,52 +1,125 @@
 # Be the Fish
 
-A logbook web app for scuba divers, freedivers and spearfishers. Flask + SQLite, single
-process. Design decisions are in [ADR.md](ADR.md), and AI use is in [AI_USAGE.md](AI_USAGE.md).
+A logbook web app for scuba divers, freedivers and spearfishers. Assignment 2 split the
+Assignment 1 Flask monolith into two services with their own databases, a static UI,
+CI/CD in GitHub Actions and a serverless deployment on Azure. Design decisions are in
+[ADR.md](ADR.md), AI use is in [AI_USAGE.md](AI_USAGE.md), and the system description is
+[system.yaml](system.yaml) plus one `openapi.yaml` per service.
 
-## Setup
+**Live:** https://dvandamieu2024ui.z38.web.core.windows.net
 
-Requires Python 3.13 and [uv](https://docs.astral.sh/uv/).
+The services scale to zero and the databases pause after an hour without use, so the first
+request after a quiet period can take up to a minute. If the page says the service is
+starting up, wait a moment and try again.
+
+## What is where
+
+| Part | Folder | Runs as |
+|---|---|---|
+| dives service: dives, feed, users and login | `services/dives/` | container, own SQL database `dives` |
+| sites service: the dive site catalogue | `services/sites/` | container, own SQL database `sites` |
+| UI: plain HTML/CSS/JavaScript | `ui/` | nginx locally, Azure Storage static website on Azure |
+| Local database setup | `db/init.sql` | one-off compose service |
+| CI and CD | `.github/workflows/` | GitHub Actions |
+
+Dives calls sites over HTTP (`GET /api/sites/<id>`, found through `SITES_URL`, with a
+2 second timeout). If sites is down, dive pages still work and show "site unavailable",
+and saving a dive with a site gives a clear error.
+
+## Run the whole system locally
+
+Requires Docker (Docker Desktop on a Mac: turn on Rosetta for the SQL Server image).
 
 ```bash
 git clone https://github.com/Declamski/be-the-fish.git
 cd be-the-fish
+cp .env.example .env        # then fill in the four values (letters and digits only)
+docker compose up --build
+```
+
+| What | Address |
+|---|---|
+| UI | http://localhost:8080 |
+| dives service | http://localhost:8000 |
+| sites service | http://localhost:8001 |
+| SQL Server | 127.0.0.1:1433 (user `sa`, password from `.env`) |
+
+Each service applies its pending migrations on startup. `docker compose down` keeps the
+data (named volume `sqlserver-data`); `docker compose down -v` deletes it.
+
+To see the partial failure: `docker compose stop sites`, then open a dive in the UI.
+
+## Run one service on its own
+
+Needs Python 3.13, [uv](https://docs.astral.sh/uv/) and a SQL Server, for example the one
+from compose (`docker compose up -d sqlserver db-init`). Every setting is an environment
+variable; the full list with defaults is in [system.yaml](system.yaml).
+
+```bash
+cd services/sites
 uv sync
+PORT=8001 DATABASE_URL=mssql://sites_user:<password>@localhost:1433/sites uv run python app.py
+
+cd services/dives
+uv sync
+DATABASE_URL=mssql://dives_user:<password>@localhost:1433/dives SECRET_KEY=<any long string> \
+  SITES_URL=http://localhost:8001 uv run python app.py
 ```
 
-## Run
-
-```bash
-uv run python app.py
-```
-
-Then open http://localhost:8000 and sign up. No other setup is needed: the database and
-its tables are created automatically on first start.
-
-## Configuration
-
-All settings are optional environment variables (no `.env` file needed).
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT` | `8000` | Port to listen on (the app binds to `0.0.0.0`) |
-| `DATA_DIR` | `./data` | Folder for the database, created if missing |
-| `SECRET_KEY` | `dev-secret-key-change-me` | Signs the login cookie; set your own outside local use |
-
-The SQLite database is stored at **`$DATA_DIR/divelog.db`**.
-
-```bash
-PORT=9000 DATA_DIR=/tmp/divelog uv run python app.py
-```
+`GET /health` on each service answers `{"status": "ok", "db": "ok", "version": "<sha>"}`
+when it can read and write its own database, otherwise 503.
 
 ## Tests and coverage
 
+The tests need a SQL Server; they create their own test database and never touch the
+local or Azure data. Without `TEST_DATABASE_URL` the database tests are skipped.
+
 ```bash
-uv run pytest --cov=dives --cov=sites --cov=feed --cov-report=term-missing
+cd services/dives
+TEST_DATABASE_URL=mssql://sa:<password>@localhost:1433/dives_test \
+  uv run pytest --cov=dives --cov=feed --cov=users --cov=migrate --cov=db --cov-report=term-missing
+
+cd services/sites
+TEST_DATABASE_URL=mssql://sa:<password>@localhost:1433/sites_test \
+  uv run pytest --cov=sites --cov=migrate --cov=db --cov-report=term-missing
 ```
 
-Result: **128 passed, 74% total coverage.** The business logic (`service.py` files and
-the CSV importer) is at 95–100%. The thin `routes.py` files make up most of the
-uncovered lines; see ADR-4.
+Result on 2026-11-28: **dives 135 passed, 87% coverage; sites 31 passed, 89%.** The
+cross-seam test is `services/dives/tests/test_sites_seam.py` (a fake sites server that
+answers, fails, is slow, or is not there; see ADR-9). Lint: `uvx ruff@0.17.5 check .`
+in each service folder.
+
+## How deployment works
+
+Nothing is deployed by hand. Changes reach `main` only through pull requests.
+
+- **CI** (`.github/workflows/ci.yml`, every push to a branch and every pull request):
+  ruff, the tests of each service against a throwaway SQL Server with a 70% coverage
+  minimum, `system.yaml` against `system.schema.json`, both `openapi.yaml` files, and a
+  build of both images.
+- **CD** (`.github/workflows/cd.yml`, every push to `main`): runs CI on the same commit
+  first, then:
+  1. pushes `ghcr.io/declamski/be-the-fish-dives:<sha>` and `-sites:<sha>` to GHCR,
+  2. logs in to Azure as the managed identity `dvandam-ieu2024-github` through OIDC (no
+     stored Azure password),
+  3. updates both Container Apps with the new image; the database URLs and the token key
+     are Container Apps secrets made from GitHub secrets,
+  4. writes `ui/config.js` with both service URLs and uploads `ui/` to the storage
+     account's `$web` container,
+  5. fails unless both `/health` endpoints report the new commit's SHA within 5 minutes.
+
+Azure resources (all in `rg-dvandam-ieu2024`): Container Apps `dvandam-ieu2024-dives` and
+`dvandam-ieu2024-sites` (Consumption, 0 to 1 replicas) in environment `dvandam-ieu2024-env`,
+SQL server `dvandam-ieu2024-sql` with the serverless databases `dvandam-ieu2024-dives-db`
+and `dvandam-ieu2024-sites-db`, and storage account `dvandamieu2024ui` for the UI.
+
+## Secrets
+
+No password, key or connection string is in this repository or its history. Local
+passwords live in `.env` (gitignored); on Azure they come from GitHub Actions secrets
+(`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `DIVES_DB_PASSWORD`,
+`SITES_DB_PASSWORD`, `SECRET_KEY`) and are passed to Container Apps as secrets.
+Leaked-secret incidents: none so far.
 
 ## Initial Azure setup (one time, before the first deploy)
 
