@@ -1,0 +1,7 @@
+# GET /api/dives as Demo Diver, 2026-11-28T17:41:28Z, after migration 002 (CD run 46171529206, commit 88e228e)
+# /health: {"db":"ok","status":"ok","version":"88e228ee10e0ae3c3cb0ee73648ad69e8cdf6bd0"}
+# Startup log of the new revision (az containerapp logs show):
+#   {"TimeStamp": "2026-11-28T17:40:24.0643305+00:00", "Log": "Applied migration 002_add_dive_number.sql"}
+{"id":3,"dive_number":3,"discipline":"freedive","started_at":"2026-09-02T11:00:00","max_depth_m":17.5,"duration_s":187,"site_id":null}
+{"id":2,"dive_number":2,"discipline":"scuba","started_at":"2026-08-12T14:00:00","max_depth_m":24.0,"duration_s":2400,"site_id":2}
+{"id":1,"dive_number":1,"discipline":"scuba","started_at":"2026-08-10T09:30:00","max_depth_m":18.5,"duration_s":2700,"site_id":1}

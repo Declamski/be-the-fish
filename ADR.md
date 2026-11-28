@@ -81,13 +81,12 @@
 ---
 
 ## 9. Pipeline and testing
-<!-- Brief: what CI gates on and why, how the cross-seam test works, what is deliberately not tested. -->
-* **Date:** 
+* **Date:** 2026-11-28
 * **Status:** Decided
-* **Context:** 
-* **Decision:** 
-* **Alternatives considered:** 
-* **Consequences:** 
+* **Context:** Every push has to be tested and only a commit that passed may be deployed. Now that dives calls sites over HTTP, the tests also have to show what happens when that call works, fails or hangs.
+* **Decision:** CI runs on every branch push and pull request and fails on a ruff lint error, a failing test, coverage under 70% in either service, a `system.yaml` or `openapi.yaml` that doesn't validate, or an image that doesn't build. The tests use a throwaway SQL Server container, never Azure. CD calls the same CI file first, so main is only deployed if that exact commit passed, and the run fails unless both `/health` endpoints answer with the new commit's SHA. For the cross-seam test I start a small fake sites server in `test_sites_seam.py` that dives' real `sites_client` calls over HTTP, and it can answer normally, answer 500, answer too slowly or not be there at all.
+* **Alternatives considered:** Running the cross-seam test against the whole compose stack: it tests the real sites service, but CI would have to build and start every container first, and it is hard to make the real sites service slow or broken on purpose. Flake8 instead of ruff: either works, but ruff needs no setup and runs with `uvx` without becoming a dependency.
+* **Consequences:** The fake sites server only answers the way I wrote it to, so if the real sites API changed its JSON the dives tests would still pass; the `openapi.yaml` of sites is what both sides have to keep to. The UI's JavaScript is not tested automatically, I check it by hand in the browser, and the Azure deployment itself is only checked by the `/health` step after deploy. In return CI is fast, needs no Azure access, and every way the seam can fail is tested.
 
 ---
 

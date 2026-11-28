@@ -134,3 +134,7 @@ Deadline **Sun 2026-11-29 23:59 (Madrid)** (moved from 22 Nov). Work on branch `
   user by started_at, NOT NULL, unique (user_id, dive_number)); `insert_dive` numbers new dives;
   UI shows "Dive #N". Dives 135 tests, 87%. Azure data before saved in
   `docs/evidence/migration-002-before.txt`. Branch `a2-migration-002` → PR #2.
+- 2026-11-28: PR #2 merged (88e228e). CD run 46171529206 green; startup log of the new dives revision:
+  "Applied migration 002_add_dive_number.sql" (17:40:24 UTC). Same 3 dives before and after, values
+  unchanged, now dive_number 1-3: `docs/evidence/migration-002-{before,after}.txt`. ADR-9 written.
+  Still no failed-then-fixed run.
