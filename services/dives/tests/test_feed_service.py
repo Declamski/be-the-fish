@@ -180,6 +180,7 @@ def test_feed_items_have_owner_name_and_counts(conn, people):
 
     item = service.get_feed_page(conn, people["friend"], 0)["items"][0]
     assert item["owner_name"] == "Owner"
+    assert item["dive_number"] == 1
     assert item["kudos_count"] == 1
     assert item["comment_count"] == 1
 
