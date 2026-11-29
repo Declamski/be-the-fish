@@ -1,0 +1,43 @@
+# Partial failure, local docker compose stack, 2026-11-29T14:45:14Z, commit 690957e
+# Before: sites running
+$ GET /api/dives/1
+{"dive_id":1,"site_id":1,"site_label":"Bloody Bay Wall - Little Cayman, Cayman Islands","site_unavailable":false}
+
+$ docker compose stop sites
+ Container btf-evidence-sites-1 Stopped 
+
+$ GET sites /health
+000 (no answer: container stopped)
+
+$ GET dives /health   (reports only its own state)
+{"db":"ok","status":"ok","version":"dev"}
+  -> HTTP 200 in 0.102751s
+
+$ GET /api/dives/1   (dive page still works, site shown as unavailable)
+{"dive_id":1,"site_id":1,"site_label":null,"site_unavailable":true}
+  -> HTTP 200 in 0.094335s
+
+$ GET /api/feed
+  -> HTTP 200 in 0.082612s
+
+$ POST /api/dives with site_id 2   (cross-seam write refused with a clear error)
+{"error":"Dive sites are unavailable right now. Try again later, or save the dive without a site."}
+
+  -> HTTP 400 in 0.071846s
+
+$ POST /api/dives without a site   (own domain keeps working)
+{"id":2}
+
+  -> HTTP 201 in 0.105280s
+
+# dives log lines meanwhile:
+POST /api/login 200 470.8ms
+GET /api/dives/1 200 147.9ms
+GET /health 200 93.3ms
+Sites unavailable: /api/sites/1 <urlopen error [Errno -2] Name or service not known>
+GET /api/dives/1 200 86.5ms
+Sites unavailable: /api/sites/1 <urlopen error [Errno -2] Name or service not known>
+GET /api/feed 200 76.3ms
+Sites unavailable: /api/sites/2 <urlopen error [Errno -2] Name or service not known>
+POST /api/dives 400 63.3ms
+POST /api/dives 201 99.7ms

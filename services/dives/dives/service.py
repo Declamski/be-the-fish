@@ -242,6 +242,7 @@ def list_feed_dives(conn, viewer_id, offset, limit):
         dives.append({
             "id": dive["id"],
             "user_id": dive["user_id"],
+            "dive_number": dive["dive_number"],
             "started_at": dive["started_at"],
             "discipline": dive["discipline"],
             "max_depth_m": dive["max_depth_m"],
