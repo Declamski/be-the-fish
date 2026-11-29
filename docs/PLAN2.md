@@ -138,3 +138,7 @@ Deadline **Sun 2026-11-29 23:59 (Madrid)** (moved from 22 Nov). Work on branch `
   "Applied migration 002_add_dive_number.sql" (17:40:24 UTC). Same 3 dives before and after, values
   unchanged, now dive_number 1-3: `docs/evidence/migration-002-{before,after}.txt`. ADR-9 written.
   Still no failed-then-fixed run.
+- 2026-11-29: ADR-10 written (no sites cache in dives). Deliberate failed-then-fixed CI run on `a2-final`:
+  46273745552 failed on ruff F401/I001 (unused `import os` in sites `app.py`), 46273858721 green after the fix.
+  Partial-failure evidence captured on the local compose stack (`docs/evidence/partial-failure-sites-stopped.txt`).
+  Report drafted as a doc (diagrams, evidence, AI statement). Left: own-words column, submission SHA, tag.
