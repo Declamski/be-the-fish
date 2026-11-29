@@ -91,10 +91,9 @@
 ---
 
 ## 10. What is deliberately not built
-<!-- Brief: one thing deliberately not built (from section 1c or elsewhere) and the conditions under which it would be worth building. -->
-* **Date:** 
+* **Date:** 2026-11-29
 * **Status:** Decided
-* **Context:** 
-* **Decision:** 
-* **Alternatives considered:** 
-* **Consequences:** 
+* **Context:** Every time dives shows a dive with a site, it asks sites for the label with `get_site_label`, so a feed page of 20 dives can mean up to 20 HTTP calls. When sites is down those dives show "Site unavailable", even though site names almost never change.
+* **Decision:** I decided not to build a cache of site labels in the dives service. Dives always asks sites over HTTP, every call has a timeout, and if sites can't answer the page still works and shows "Site unavailable".
+* **Alternatives considered:** A cache in memory in dives that keeps each label for a few minutes: it would save most calls and hide short sites outages, but with scale to zero the cache is empty after every cold start and it adds code that can show an old label. A copy of the sites table in the dives database: it breaks the rule that each service only owns its own data, and needs a way to keep the copy up to date. Redis: out of scope for the assignment and it costs money even when idle.
+* **Consequences:** The feed is slower than it could be and depends on sites being up to show site names, which is the downside. In return there is only one place a site label comes from and nothing can go stale. It would be worth building the in-memory cache at 100x traffic, when the calls to sites become most of the feed's response time, or if sites goes down often enough that "Site unavailable" annoys users.
